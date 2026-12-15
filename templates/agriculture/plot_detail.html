@@ -1,0 +1,118 @@
+
+{% extends "agriculture/base.html" %}
+
+{% block title %}{{ plot.name }} - AgriSense{% endblock %}
+
+{% block content %}
+
+<a href="/" class="text-success">← Retour au tableau de bord</a>
+
+<h2 class="fw-bold mt-2">{{ plot.name }}</h2>
+
+<p class="text-secondary">
+    {{ plot.farm.name }} · {{ plot.crop_variety }}
+</p>
+
+<div class="card stat p-4 mb-4">
+    <h5>Historique des mesures des capteurs</h5>
+    <canvas id="sensorChart" height="100"></canvas>
+</div>
+
+<div class="card stat p-4">
+    <h5>Anomalies de cette parcelle</h5>
+
+    {% for a in anomalies %}
+
+    <div class="border-bottom py-3">
+
+        <div class="d-flex justify-content-between">
+            <b>{{ a.anomaly_type }}</b>
+            <span class="badge text-bg-warning">
+                {{ a.get_severity_display }}
+            </span>
+        </div>
+
+        <small class="text-secondary">
+            {{ a.timestamp|date:"d/m/Y H:i" }}
+            · Confiance {% widthratio a.model_confidence 1 100 %}%
+        </small>
+
+        <p class="mb-0">{{ a.description }}</p>
+
+    </div>
+
+    {% empty %}
+
+    <p class="text-secondary">Aucune anomalie.</p>
+
+    {% endfor %}
+</div>
+
+{{ labels|json_script:"labels-data" }}
+{{ series.moisture|json_script:"moisture-data" }}
+{{ series.temperature|json_script:"temperature-data" }}
+{{ series.humidity|json_script:"humidity-data" }}
+
+<script>
+
+const labels = JSON.parse(
+    document.getElementById('labels-data').textContent
+);
+
+const moisture = JSON.parse(
+    document.getElementById('moisture-data').textContent
+);
+
+const temperature = JSON.parse(
+    document.getElementById('temperature-data').textContent
+);
+
+const humidity = JSON.parse(
+    document.getElementById('humidity-data').textContent
+);
+
+new Chart(document.getElementById('sensorChart'), {
+    type: 'line',
+
+    data: {
+        labels,
+
+        datasets: [
+            {
+                label: 'Humidité du sol (%)',
+                data: moisture,
+                spanGaps: true,
+                borderWidth: 2
+            },
+            {
+                label: 'Température (°C)',
+                data: temperature,
+                spanGaps: true,
+                borderWidth: 2
+            },
+            {
+                label: 'Humidité ambiante (%)',
+                data: humidity,
+                spanGaps: true,
+                borderWidth: 2
+            }
+        ]
+    },
+
+    options: {
+        responsive: true,
+        interaction: {
+            mode: 'index',
+            intersect: false
+        },
+        scales: {
+            y: {
+                beginAtZero: false
+            }
+        }
+    }
+});
+
+</script>
+
+{% endblock %}

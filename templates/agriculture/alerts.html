@@ -1,0 +1,827 @@
+
+{% extends "agriculture/base.html" %}
+
+{% block title %}Centre analytique des alertes - AgriSense{% endblock %}
+
+{% block content %}
+
+<style>
+    .alert-kpi {
+        background: white;
+        border: 1px solid #e9efeb;
+        border-radius: 17px;
+        padding: 20px;
+        height: 100%;
+    }
+
+    .kpi-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 13px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 19px;
+        margin-bottom: 15px;
+    }
+
+    .kpi-number {
+        font-size: 29px;
+        font-weight: 800;
+        color: #20352c;
+    }
+
+    .kpi-label {
+        font-size: 11px;
+        font-weight: 700;
+        color: #829188;
+        letter-spacing: .5px;
+    }
+
+    .chart-card {
+        background: white;
+        border: 1px solid #e9efeb;
+        border-radius: 18px;
+        padding: 22px;
+        height: 100%;
+        box-shadow: 0 5px 22px rgba(28,65,46,.035);
+    }
+
+    .chart-title {
+        font-size: 15px;
+        font-weight: 750;
+        color: #20352c;
+    }
+
+    .chart-subtitle {
+        color: #829188;
+        font-size: 11px;
+    }
+
+    .chart-container {
+        position: relative;
+        height: 260px;
+        margin-top: 15px;
+    }
+
+    /* TABLEAU DES ALERTES */
+    .alert-table-card {
+        background: white;
+        border: 1px solid #e9efeb;
+        border-radius: 18px;
+        overflow: hidden;
+        box-shadow: 0 5px 22px rgba(28,65,46,.035);
+    }
+
+    .alert-table {
+        min-width: 750px;
+        margin-bottom: 0;
+    }
+
+    .alert-table thead th {
+        background: #f7faf8;
+        color: #829188;
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: .6px;
+        font-weight: 750;
+        padding: 15px 17px;
+        border-bottom: 1px solid #e9efeb;
+        white-space: nowrap;
+    }
+
+    .alert-table tbody td {
+        padding: 15px 17px;
+        border-bottom: 1px solid #f0f3f1;
+        vertical-align: middle;
+    }
+
+    .alert-table tbody tr.alert-main-row {
+        transition: background .2s;
+    }
+
+    .alert-table tbody tr.alert-main-row:hover {
+        background: #f8fbf9;
+    }
+
+    .alert-table tbody tr:last-child td {
+        border-bottom: 0;
+    }
+
+    .sensor-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 11px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 9px;
+        font-size: 15px;
+    }
+
+    .sensor-moisture {
+        background: #edf4fc;
+        color: #4383c6;
+    }
+
+    .sensor-temperature {
+        background: #fff2e8;
+        color: #dc8741;
+    }
+
+    .sensor-humidity {
+        background: #eaf5ee;
+        color: #27845b;
+    }
+
+    .severity-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border-radius: 20px;
+        padding: 6px 10px;
+        font-size: 10px;
+        font-weight: 750;
+        white-space: nowrap;
+    }
+
+    .severity-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+
+    .badge-critical { background: #fff0ef; color: #c53e3e; }
+    .badge-high { background: #fff2e8; color: #c86d2e; }
+    .badge-medium { background: #fff8e4; color: #a77a17; }
+    .badge-low { background: #edf5fc; color: #397eb4; }
+
+    .dot-critical { background: #dc4545; }
+    .dot-high { background: #ed8741; }
+    .dot-medium { background: #e6b94d; }
+    .dot-low { background: #4c9bd2; }
+
+    .status-label {
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .detail-btn {
+        border: 1px solid #dce9df;
+        background: white;
+        color: #27845b;
+        border-radius: 8px;
+        padding: 6px 11px;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    .detail-btn:hover {
+        background: #eaf5ee;
+        color: #173f35;
+    }
+
+    .alert-detail-row td {
+        background: #f8fbf9;
+        padding: 0 !important;
+    }
+
+    .alert-detail-content {
+        padding: 18px 22px;
+        border-left: 3px solid #27845b;
+        margin: 12px 17px;
+        background: white;
+        border-radius: 10px;
+    }
+
+    .recommendation-box {
+        background: #f0f8f2;
+        border-radius: 10px;
+        padding: 13px 15px;
+        color: #286844;
+        font-size: 12px;
+    }
+
+    .filter-control {
+        border: 1px solid #e3ebe5;
+        border-radius: 9px;
+        padding: 9px 12px;
+        font-size: 12px;
+        color: #42564a;
+        background: white;
+        min-width: 145px;
+    }
+
+    .filter-control:focus {
+        outline: none;
+        border-color: #27845b;
+        box-shadow: 0 0 0 3px rgba(39,132,91,.08);
+    }
+
+    .empty-state {
+        padding: 45px 20px;
+        text-align: center;
+        color: #829188;
+    }
+
+    @media(max-width: 768px) {
+        .chart-container { height: 230px; }
+        .filter-control { width: 100%; }
+    }
+</style>
+
+<!-- HEADER -->
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+        <span class="badge rounded-pill mb-2"
+              style="background:#eaf5ee;color:#27845b;">
+            <i class="bi bi-activity me-1"></i>
+            ALERT INTELLIGENCE
+        </span>
+
+        <h2 class="fw-bold mb-1">Centre de supervision</h2>
+
+        <p class="text-secondary small mb-0">
+            Analyse visuelle des anomalies agricoles
+        </p>
+    </div>
+
+    <div class="small text-secondary">
+        <i class="bi bi-clock me-1"></i>
+        Vue actualisée à l'ouverture de la page
+    </div>
+</div>
+
+<!-- KPI -->
+<div class="row g-3 mb-4">
+
+    <div class="col-6 col-xl-3">
+        <div class="alert-kpi">
+            <div class="kpi-icon" style="background:#edf4fc;color:#4383c6;">
+                <i class="bi bi-bell"></i>
+            </div>
+            <div class="kpi-label">TOTAL ALERTES</div>
+            <div class="kpi-number">{{ total_alerts }}</div>
+        </div>
+    </div>
+
+    <div class="col-6 col-xl-3">
+        <div class="alert-kpi">
+            <div class="kpi-icon" style="background:#fff0ef;color:#d94c4c;">
+                <i class="bi bi-exclamation-triangle"></i>
+            </div>
+            <div class="kpi-label">CRITIQUES</div>
+            <div class="kpi-number">{{ critical_alerts }}</div>
+        </div>
+    </div>
+
+    <div class="col-6 col-xl-3">
+        <div class="alert-kpi">
+            <div class="kpi-icon" style="background:#fff5e9;color:#dc9745;">
+                <i class="bi bi-hourglass-split"></i>
+            </div>
+            <div class="kpi-label">NON RÉSOLUES</div>
+            <div class="kpi-number">{{ unresolved_alerts }}</div>
+        </div>
+    </div>
+
+    <div class="col-6 col-xl-3">
+        <div class="alert-kpi">
+            <div class="kpi-icon" style="background:#eaf5ee;color:#27845b;">
+                <i class="bi bi-check-circle"></i>
+            </div>
+            <div class="kpi-label">RÉSOLUES</div>
+            <div class="kpi-number">{{ resolved_alerts }}</div>
+        </div>
+    </div>
+
+</div>
+
+<!-- EVOLUTION DES ANOMALIES -->
+<div class="row g-3 mb-3">
+    <div class="col-12">
+        <div class="chart-card">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="chart-title">
+                        <i class="bi bi-graph-up-arrow text-success me-2"></i>
+                        Évolution des anomalies
+                    </div>
+                    <div class="chart-subtitle">
+                        Nombre d'anomalies détectées par jour · 7 derniers jours
+                    </div>
+                </div>
+
+                <span class="badge rounded-pill"
+                      style="background:#eaf5ee;color:#27845b;">
+                    7 jours
+                </span>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="evolutionChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- REPARTITION -->
+<div class="row g-3 mb-4">
+
+    <div class="col-lg-5">
+        <div class="chart-card">
+            <div class="chart-title">
+                <i class="bi bi-pie-chart text-danger me-2"></i>
+                Répartition par gravité
+            </div>
+            <div class="chart-subtitle">
+                Classification des anomalies détectées
+            </div>
+
+            <div class="chart-container">
+                <canvas id="severityChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="chart-card">
+            <div class="chart-title">
+                <i class="bi bi-bar-chart-line text-primary me-2"></i>
+                Anomalies par capteur
+            </div>
+            <div class="chart-subtitle">
+                Comparaison des trois catégories de capteurs
+            </div>
+
+            <div class="chart-container">
+                <canvas id="sensorChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- TABLEAU DE SUPERVISION -->
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+        <h5 class="fw-bold mb-1">Suivi des alertes</h5>
+        <div class="text-secondary small">
+            Consulte les événements et ouvre leurs détails si nécessaire.
+        </div>
+    </div>
+
+    <span class="badge rounded-pill px-3 py-2"
+          style="background:#eaf5ee;color:#27845b;">
+        {{ anomalies|length }} événements affichés
+    </span>
+</div>
+
+<div class="alert-table-card">
+
+    <!-- FILTRES -->
+    <div class="p-3 border-bottom d-flex flex-wrap align-items-center gap-2">
+
+        <div class="fw-bold small me-auto">
+            <i class="bi bi-funnel text-success me-1"></i>
+            Filtrer les alertes
+        </div>
+
+        <select id="severityFilter" class="filter-control">
+            <option value="all">Toutes les gravités</option>
+            <option value="critical">Critique</option>
+            <option value="high">Élevée</option>
+            <option value="medium">Moyenne</option>
+            <option value="low">Faible</option>
+        </select>
+
+        <select id="statusFilter" class="filter-control">
+            <option value="all">Tous les états</option>
+            <option value="unresolved">À traiter</option>
+            <option value="resolved">Résolues</option>
+        </select>
+
+        <button type="button" id="resetFilters"
+                class="btn btn-sm btn-light border">
+            Réinitialiser
+        </button>
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-responsive">
+        <table class="table alert-table align-middle">
+            <thead>
+                <tr>
+                    <th>Date et heure</th>
+                    <th>Capteur / Parcelle</th>
+                    <th>Valeur mesurée</th>
+                    <th>Gravité</th>
+                    <th>État</th>
+                    <th class="text-end">Détails</th>
+                </tr>
+            </thead>
+
+            <tbody id="alertsTableBody">
+
+                {% for a in anomalies %}
+
+                <tr class="alert-main-row"
+                    data-severity="{{ a.severity }}"
+                    data-status="{% if a.is_resolved %}resolved{% else %}unresolved{% endif %}">
+
+                    <!-- DATE -->
+                    <td>
+                        <div class="fw-bold small">
+                            {{ a.timestamp|date:"d/m/Y" }}
+                        </div>
+                        <div class="text-secondary" style="font-size:11px;">
+                            {{ a.timestamp|date:"H:i" }}
+                        </div>
+                    </td>
+
+                    <!-- CAPTEUR -->
+                    <td>
+                        <div class="d-flex align-items-center">
+
+                            {% if a.sensor_type == "moisture" %}
+                                <span class="sensor-icon sensor-moisture">
+                                    <i class="bi bi-droplet"></i>
+                                </span>
+                            {% elif a.sensor_type == "temperature" %}
+                                <span class="sensor-icon sensor-temperature">
+                                    <i class="bi bi-thermometer-half"></i>
+                                </span>
+                            {% elif a.sensor_type == "humidity" %}
+                                <span class="sensor-icon sensor-humidity">
+                                    <i class="bi bi-moisture"></i>
+                                </span>
+                            {% else %}
+                                <span class="sensor-icon sensor-moisture">
+                                    <i class="bi bi-activity"></i>
+                                </span>
+                            {% endif %}
+
+                            <div>
+                                <div class="fw-bold small">
+                                    {% if a.sensor_type == "moisture" %}
+                                        Humidité du sol
+                                    {% elif a.sensor_type == "temperature" %}
+                                        Température
+                                    {% elif a.sensor_type == "humidity" %}
+                                        Humidité ambiante
+                                    {% else %}
+                                        {{ a.sensor_type }}
+                                    {% endif %}
+                                </div>
+
+                                <div class="text-secondary" style="font-size:10px;">
+                                    {{ a.plot.name }}
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+
+                    <!-- VALEUR -->
+                    <td>
+                        {% if a.observed_value is not None %}
+                            <span class="fw-bold small">
+                                {{ a.observed_value }}
+                                {% if a.sensor_type == "moisture" or a.sensor_type == "humidity" %}
+                                    %
+                                {% elif a.sensor_type == "temperature" %}
+                                    °C
+                                {% endif %}
+                            </span>
+                        {% else %}
+                            <span class="text-secondary small">Non disponible</span>
+                        {% endif %}
+                    </td>
+
+                    <!-- GRAVITE -->
+                    <td>
+                        <span class="severity-badge badge-{{ a.severity }}">
+                            <span class="severity-dot dot-{{ a.severity }}"></span>
+
+                            {% if a.severity == "critical" %}
+                                Critique
+                            {% elif a.severity == "high" %}
+                                Élevée
+                            {% elif a.severity == "medium" %}
+                                Moyenne
+                            {% else %}
+                                Faible
+                            {% endif %}
+                        </span>
+                    </td>
+
+                    <!-- ETAT -->
+                    <td>
+                        {% if a.is_resolved %}
+                            <span class="status-label text-success">
+                                <i class="bi bi-check-circle-fill me-1"></i>
+                                Résolue
+                            </span>
+                        {% else %}
+                            <span class="status-label text-warning">
+                                <i class="bi bi-clock-fill me-1"></i>
+                                À traiter
+                            </span>
+                        {% endif %}
+                    </td>
+
+                    <!-- BOUTON DETAILS -->
+                    <td class="text-end">
+                        <button class="detail-btn"
+                                type="button"
+                                data-bs-toggle="collapse"
+                                data-bs-target="#alertDetail{{ a.id }}"
+                                aria-expanded="false">
+                            <i class="bi bi-eye me-1"></i>
+                            Voir
+                        </button>
+                    </td>
+                </tr>
+
+                <!-- DETAILS DE L'ALERTE -->
+                <tr class="alert-detail-row"
+                    data-severity="{{ a.severity }}"
+                    data-status="{% if a.is_resolved %}resolved{% else %}unresolved{% endif %}">
+
+                    <td colspan="6">
+                        <div class="collapse" id="alertDetail{{ a.id }}">
+                            <div class="alert-detail-content">
+
+                                <div class="row g-3">
+
+                                    <div class="col-lg-6">
+                                        <div class="small fw-bold mb-2">
+                                            <i class="bi bi-info-circle text-success me-1"></i>
+                                            Description de l'anomalie
+                                        </div>
+
+                                        <p class="small text-secondary mb-0">
+                                            {{ a.description }}
+                                        </p>
+
+                                        <div class="small text-secondary mt-3">
+                                            Type détecté :
+                                            <strong>
+                                                {{ a.get_anomaly_type_display|default:a.anomaly_type }}
+                                            </strong>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-lg-6">
+                                        {% if a.recommendation %}
+                                            <div class="recommendation-box">
+                                                <div class="fw-bold mb-2">
+                                                    <i class="bi bi-lightbulb-fill me-1"></i>
+                                                    Action recommandée
+                                                </div>
+
+                                                <p class="mb-2">
+                                                    {{ a.recommendation.recommended_action }}
+                                                </p>
+
+                                                <div class="text-secondary small mb-2">
+                                                    {{ a.recommendation.explanation_text }}
+                                                </div>
+
+                                                <div class="border-top pt-2 mt-2">
+                                                    Confiance du modèle :
+                                                    <strong>
+                                                        {% widthratio a.model_confidence 1 100 %}%
+                                                    </strong>
+                                                </div>
+                                            </div>
+                                        {% else %}
+                                            <div class="alert alert-warning small mb-0">
+                                                Aucune recommandation disponible pour cette anomalie.
+                                            </div>
+                                        {% endif %}
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+
+                {% empty %}
+
+                <tr>
+                    <td colspan="6">
+                        <div class="empty-state">
+                            <i class="bi bi-shield-check text-success"
+                               style="font-size:42px;"></i>
+                            <h6 class="fw-bold mt-3">Aucune anomalie enregistrée</h6>
+                            <p class="small mb-0">
+                                Les événements détectés apparaîtront ici.
+                            </p>
+                        </div>
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+                <tr id="noFilterResults" style="display:none;">
+                    <td colspan="6">
+                        <div class="empty-state">
+                            <i class="bi bi-search" style="font-size:30px;"></i>
+                            <p class="small mt-2 mb-0">
+                                Aucune alerte ne correspond à ces filtres.
+                            </p>
+                        </div>
+                    </td>
+                </tr>
+
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- DONNEES DES GRAPHIQUES -->
+{{ chart_data|json_script:"alerts-chart-data" }}
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    // FILTRAGE DU TABLEAU
+    const severityFilter = document.getElementById("severityFilter");
+    const statusFilter = document.getElementById("statusFilter");
+    const resetFilters = document.getElementById("resetFilters");
+    const alertRows = document.querySelectorAll(".alert-main-row");
+    const noResults = document.getElementById("noFilterResults");
+
+    function filterAlerts() {
+        const selectedSeverity = severityFilter.value;
+        const selectedStatus = statusFilter.value;
+
+        let visibleCount = 0;
+
+        alertRows.forEach(function(row) {
+            const severity = row.dataset.severity;
+            const status = row.dataset.status;
+
+            const matchesSeverity =
+                selectedSeverity === "all" || severity === selectedSeverity;
+
+            const matchesStatus =
+                selectedStatus === "all" || status === selectedStatus;
+
+            const visible = matchesSeverity && matchesStatus;
+
+            row.style.display = visible ? "" : "none";
+
+            const detailRow = row.nextElementSibling;
+
+            if (detailRow && detailRow.classList.contains("alert-detail-row")) {
+                detailRow.style.display = visible ? "" : "none";
+
+                if (!visible) {
+                    const detail = detailRow.querySelector(".collapse");
+                    if (detail) {
+                        bootstrap.Collapse.getInstance(detail)?.hide();
+                    }
+                }
+            }
+
+            if (visible) {
+                visibleCount++;
+            }
+        });
+
+        noResults.style.display =
+            alertRows.length > 0 && visibleCount === 0 ? "" : "none";
+    }
+
+    severityFilter.addEventListener("change", filterAlerts);
+    statusFilter.addEventListener("change", filterAlerts);
+
+    resetFilters.addEventListener("click", function() {
+        severityFilter.value = "all";
+        statusFilter.value = "all";
+        filterAlerts();
+    });
+
+    // DONNEES DES GRAPHIQUES
+    const dataElement = document.getElementById("alerts-chart-data");
+
+    if (!dataElement || typeof Chart === "undefined") {
+        return;
+    }
+
+    const data = JSON.parse(dataElement.textContent);
+
+    Chart.defaults.font.family = "'Segoe UI', sans-serif";
+    Chart.defaults.color = "#829188";
+
+    // 1. EVOLUTION
+    new Chart(document.getElementById("evolutionChart"), {
+        type: "line",
+        data: {
+            labels: data.daily_labels,
+            datasets: [{
+                label: "Anomalies",
+                data: data.daily_values,
+                borderColor: "#27845b",
+                backgroundColor: "rgba(39,132,91,0.12)",
+                fill: true,
+                tension: 0.4,
+                borderWidth: 3,
+                pointRadius: 4,
+                pointHoverRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { precision: 0 }
+                },
+                x: {
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+
+    // 2. REPARTITION PAR GRAVITE
+    new Chart(document.getElementById("severityChart"), {
+        type: "doughnut",
+        data: {
+            labels: data.severity_labels,
+            datasets: [{
+                data: data.severity_values,
+                backgroundColor: [
+                    "#dc4545",
+                    "#ed8741",
+                    "#e6b94d",
+                    "#4c9bd2"
+                ],
+                borderWidth: 0,
+                hoverOffset: 7
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: "68%",
+            plugins: {
+                legend: {
+                    position: "bottom",
+                    labels: {
+                        usePointStyle: true,
+                        padding: 17
+                    }
+                }
+            }
+        }
+    });
+
+    // 3. REPARTITION PAR CAPTEUR
+    new Chart(document.getElementById("sensorChart"), {
+        type: "bar",
+        data: {
+            labels: data.sensor_labels,
+            datasets: [{
+                label: "Anomalies",
+                data: data.sensor_values,
+                backgroundColor: [
+                    "#4383c6",
+                    "#e49542",
+                    "#27845b"
+                ],
+                borderRadius: 8,
+                maxBarThickness: 55
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { precision: 0 }
+                },
+                x: {
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+
+});
+</script>
+
+{% endblock %}

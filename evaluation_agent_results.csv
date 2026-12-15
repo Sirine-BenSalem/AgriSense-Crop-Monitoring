@@ -1,0 +1,8 @@
+﻿scenario;action;pertinence;explication_claire;temps_ms;latence_ok
+Humidite du sol basse;Vérifier le système d'irrigation et contrôler l'humidité du sol.;Oui;Oui;2.937;Oui
+Temperature elevee;Contrôler le stress thermique et vérifier les conditions environnementales de la parcelle.;Oui;Oui;1.989;Oui
+Temperature basse;Vérifier le risque de stress lié au froid et protéger la culture si nécessaire.;Oui;Oui;2.347;Oui
+Humidite ambiante elevee;Inspecter l'aération et surveiller les risques liés à l'humidité excessive.;Oui;Oui;1.893;Oui
+Humidite ambiante basse;Vérifier les conditions sèches et l'état hydrique de la parcelle.;Oui;Oui;1.297;Oui
+Anomalie Isolation Forest;Comparer la température avec les mesures précédentes et vérifier le bon fonctionnement du capteur.;Oui;Oui;1.339;Oui
+Anomalies combinees;Effectuer une inspection globale de la parcelle et vérifier les différents capteurs ainsi que les conditions environnementales.;Oui;Oui;1.209;Oui

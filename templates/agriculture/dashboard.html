@@ -1,0 +1,481 @@
+
+{% extends "agriculture/base.html" %}
+
+{% block title %}Vue générale - AgriSense{% endblock %}
+
+{% block content %}
+
+<div class="topbar">
+    <div>
+        <h1 class="page-heading">Vue générale</h1>
+        <p class="page-subtitle">Bienvenue sur votre espace intelligent de surveillance agricole.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <span class="badge rounded-pill text-bg-success px-3 py-2">
+            <i class="bi bi-circle-fill me-1" style="font-size:7px;"></i>
+            Système actif
+        </span>
+    </div>
+</div>
+
+<!-- STATISTIQUES -->
+<div class="row g-3 mb-4">
+
+    <div class="col-6 col-xl-3">
+        <div class="stat">
+            <div class="stat-icon green-icon"><i class="bi bi-house-door"></i></div>
+            <div class="stat-label">Exploitations</div>
+            <div class="stat-value">{{ farms.count }}</div>
+            <small class="text-secondary">Exploitations suivies</small>
+        </div>
+    </div>
+
+    <div class="col-6 col-xl-3">
+        <div class="stat">
+            <div class="stat-icon blue-icon"><i class="bi bi-grid"></i></div>
+            <div class="stat-label">Parcelles</div>
+            <div class="stat-value">{{ plots.count }}</div>
+            <small class="text-secondary">Parcelles enregistrées</small>
+        </div>
+    </div>
+
+    <div class="col-6 col-xl-3">
+        <div class="stat">
+            <div class="stat-icon orange-icon"><i class="bi bi-activity"></i></div>
+            <div class="stat-label">Mesures reçues</div>
+            <div class="stat-value">{{ total_readings }}</div>
+            <small class="text-secondary">Données des capteurs</small>
+        </div>
+    </div>
+
+    <div class="col-6 col-xl-3">
+        <div class="stat">
+            <div class="stat-icon red-icon"><i class="bi bi-exclamation-triangle"></i></div>
+            <div class="stat-label">Anomalies détectées</div>
+            <div class="stat-value">{{ total_anomalies }}</div>
+            <small class="text-secondary">{{ unresolved_anomalies }} non résolues</small>
+        </div>
+    </div>
+
+</div>
+
+<!-- SURVEILLANCE ET JAUGES -->
+<div class="row g-3 mb-4">
+
+    <div class="col-xl-8">
+        <div class="dashboard-card h-100">
+
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h5 class="section-title">Surveillance des capteurs</h5>
+                    <div class="section-subtitle">Dernières mesures disponibles par parcelle</div>
+                </div>
+                <i class="bi bi-broadcast text-success fs-4"></i>
+            </div>
+
+            {% for plot in plots %}
+            <div class="border rounded-4 p-3 mb-3">
+
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <div class="fw-bold">{{ plot.name }}</div>
+                        <small class="text-secondary">{{ plot.farm.name }}</small>
+                    </div>
+                    <a href="/plots/{{ plot.id }}/" class="btn btn-sm btn-outline-success">
+                        Détails <i class="bi bi-arrow-up-right"></i>
+                    </a>
+                </div>
+
+                <div class="row g-3">
+
+                    <!-- HUMIDITE SOL -->
+                    <div class="col-md-4">
+                        <div class="text-center">
+                            <div class="gauge"
+                                 style="--percent:{% if plot.latest_moisture %}{% if plot.latest_moisture.value > 100 %}100{% elif plot.latest_moisture.value < 0 %}0{% else %}{{ plot.latest_moisture.value }}{% endif %}{% else %}0{% endif %}; --gauge-color:#27845b;">
+                                <div class="gauge-inner">
+                                    {% if plot.latest_moisture %}
+                                        <strong>{{ plot.latest_moisture.value|floatformat:1 }}</strong>
+                                    {% else %}
+                                        <strong>--</strong>
+                                    {% endif %}
+                                    <small>%</small>
+                                </div>
+                            </div>
+                            <div class="fw-semibold small mt-2">Humidité du sol</div>
+                            <div class="small text-secondary">
+                                {% if plot.latest_moisture %}
+                                    Mesure disponible
+                                {% else %}
+                                    Aucune mesure
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TEMPERATURE -->
+                    <div class="col-md-4">
+                        <div class="text-center">
+                            <div class="gauge"
+                                 style="--percent:{% if plot.latest_temperature %}{% if plot.latest_temperature.value > 50 %}100{% elif plot.latest_temperature.value < -10 %}0{% else %}{{ plot.latest_temperature.value|add:10|floatformat:0 }}{% endif %}{% else %}0{% endif %}; --gauge-color:#e69a45;">
+                                <div class="gauge-inner">
+                                    {% if plot.latest_temperature %}
+                                        <strong>{{ plot.latest_temperature.value|floatformat:1 }}</strong>
+                                    {% else %}
+                                        <strong>--</strong>
+                                    {% endif %}
+                                    <small>°C</small>
+                                </div>
+                            </div>
+                            <div class="fw-semibold small mt-2">Température</div>
+                            <div class="small text-secondary">
+                                {% if plot.latest_temperature %}Mesure disponible{% else %}Aucune mesure{% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- HUMIDITE AMBIANTE -->
+                    <div class="col-md-4">
+                        <div class="text-center">
+                            <div class="gauge"
+                                 style="--percent:{% if plot.latest_humidity %}{% if plot.latest_humidity.value > 100 %}100{% elif plot.latest_humidity.value < 0 %}0{% else %}{{ plot.latest_humidity.value }}{% endif %}{% else %}0{% endif %}; --gauge-color:#4383c6;">
+                                <div class="gauge-inner">
+                                    {% if plot.latest_humidity %}
+                                        <strong>{{ plot.latest_humidity.value|floatformat:1 }}</strong>
+                                    {% else %}
+                                        <strong>--</strong>
+                                    {% endif %}
+                                    <small>%</small>
+                                </div>
+                            </div>
+                            <div class="fw-semibold small mt-2">Humidité ambiante</div>
+                            <div class="small text-secondary">
+                                {% if plot.latest_humidity %}Mesure disponible{% else %}Aucune mesure{% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+            {% empty %}
+                <div class="text-center py-5 text-secondary">
+                    <i class="bi bi-flower2 fs-1"></i>
+                    <p class="mt-3">Aucune parcelle disponible.</p>
+                </div>
+            {% endfor %}
+
+        </div>
+    </div>
+
+    <!-- ETAT GENERAL -->
+    <div class="col-xl-4">
+        <div class="dashboard-card h-100">
+
+            <h5 class="section-title">État de surveillance</h5>
+            <p class="section-subtitle">Synthèse des données disponibles</p>
+
+            <div class="farm-illustration my-4">
+                <div class="sun"></div>
+                <div class="cloud cloud-one"></div>
+                <div class="cloud cloud-two"></div>
+                <div class="field-row field-one"></div>
+                <div class="field-row field-two"></div>
+                <div class="field-row field-three"></div>
+                <div class="crop crop-one"><i class="bi bi-flower1"></i></div>
+                <div class="crop crop-two"><i class="bi bi-flower1"></i></div>
+                <div class="crop crop-three"><i class="bi bi-flower1"></i></div>
+                <div class="crop crop-four"><i class="bi bi-flower1"></i></div>
+                <div class="farm-caption">Smart Agriculture</div>
+            </div>
+
+            <div class="d-flex justify-content-between mb-2">
+                <span class="small fw-semibold">Anomalies non résolues</span>
+                <span class="small fw-bold text-danger">{{ unresolved_anomalies }}</span>
+            </div>
+
+            <div class="progress mb-4" style="height:9px;">
+                <div class="progress-bar bg-danger"
+                     style="width:{% if total_anomalies %}{% widthratio unresolved_anomalies total_anomalies 100 %}{% else %}0{% endif %}%;">
+                </div>
+            </div>
+
+            <div class="p-3 rounded-4" style="background:#eef7f0;">
+                <div class="d-flex gap-2">
+                    <i class="bi bi-info-circle-fill text-success fs-5"></i>
+                    <div>
+                        <div class="fw-bold small">Surveillance intelligente</div>
+                        <p class="small text-secondary mb-0">
+                            Les capteurs transmettent les mesures à la plateforme.
+                            Les anomalies détectées sont consultables dans les alertes.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<!-- ANOMALIES -->
+<div class="dashboard-card mb-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h5 class="section-title">Dernières anomalies détectées</h5>
+            <p class="section-subtitle mb-0">Événements récents remontés par le système</p>
+        </div>
+        <a href="/alerts/" class="btn btn-sm btn-outline-success">
+            Toutes les alertes <i class="bi bi-arrow-right"></i>
+        </a>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Parcelle</th>
+                    <th>Anomalie</th>
+                    <th>Gravité</th>
+                    <th>Confiance</th>
+                    <th>État</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for a in anomalies %}
+                <tr>
+                    <td class="small">{{ a.timestamp|date:"d/m/Y H:i" }}</td>
+                    <td class="fw-semibold">{{ a.plot.name }}</td>
+                    <td>{{ a.anomaly_type }}</td>
+
+                    <td>
+                        {% if a.severity == "critical" %}
+                            <span class="pill bg-danger-subtle text-danger">Critique</span>
+                        {% elif a.severity == "high" %}
+                            <span class="pill bg-warning-subtle text-warning-emphasis">Élevée</span>
+                        {% elif a.severity == "medium" %}
+                            <span class="pill bg-info-subtle text-info-emphasis">Moyenne</span>
+                        {% else %}
+                            <span class="pill bg-secondary-subtle text-secondary">Faible</span>
+                        {% endif %}
+                    </td>
+
+                    <td>{% widthratio a.model_confidence 1 100 %}%</td>
+
+                    <td>
+                        {% if a.is_resolved %}
+                            <span class="text-success small fw-semibold">
+                                <i class="bi bi-check-circle-fill"></i> Résolue
+                            </span>
+                        {% else %}
+                            <span class="text-danger small fw-semibold">
+                                <i class="bi bi-exclamation-circle-fill"></i> À traiter
+                            </span>
+                        {% endif %}
+                    </td>
+                </tr>
+
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center text-secondary py-4">
+                        <i class="bi bi-shield-check fs-3 d-block mb-2"></i>
+                        Aucune anomalie détectée.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<!-- PARCELLES -->
+<div class="dashboard-card">
+
+    <div class="mb-3">
+        <h5 class="section-title">Mes parcelles agricoles</h5>
+        <p class="section-subtitle">Accès rapide aux détails de chaque parcelle</p>
+    </div>
+
+    <div class="row g-3">
+
+        {% for plot in plots %}
+        <div class="col-md-6 col-xl-4">
+            <div class="plot-card p-3 rounded-4 h-100">
+
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="plot-icon">
+                        <i class="bi bi-flower2"></i>
+                    </div>
+
+                    {% if plot.is_active %}
+                        <span class="pill bg-success-subtle text-success">Active</span>
+                    {% else %}
+                        <span class="pill bg-secondary-subtle text-secondary">Inactive</span>
+                    {% endif %}
+                </div>
+
+                <h6 class="fw-bold mt-3 mb-1">{{ plot.name }}</h6>
+                <p class="small text-secondary mb-3">{{ plot.farm.name }}</p>
+
+                <div class="d-flex justify-content-between small mb-3">
+                    <span class="text-secondary">Culture</span>
+                    <strong>{{ plot.crop_variety|default:plot.farm.crop_type }}</strong>
+                </div>
+
+                <div class="d-flex justify-content-between small mb-3">
+                    <span class="text-secondary">Surface</span>
+                    <strong>{{ plot.area_hectares }} ha</strong>
+                </div>
+
+                <a href="/plots/{{ plot.id }}/" class="btn btn-outline-success btn-sm w-100">
+                    Explorer la parcelle <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+
+            </div>
+        </div>
+
+        {% empty %}
+        <div class="col-12 text-center text-secondary py-4">
+            Aucune parcelle enregistrée.
+        </div>
+        {% endfor %}
+
+    </div>
+
+</div>
+
+<style>
+    .gauge {
+        --percent: 0;
+        --gauge-color: #27845b;
+        width: 112px;
+        height: 112px;
+        border-radius: 50%;
+        background: conic-gradient(
+            var(--gauge-color) calc(var(--percent) * 1%),
+            #edf2ef 0
+        );
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: auto;
+        transition: .4s;
+    }
+
+    .gauge-inner {
+        width: 88px;
+        height: 88px;
+        border-radius: 50%;
+        background: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        align-content: center;
+    }
+
+    .gauge-inner strong {
+        font-size: 22px;
+        font-weight: 800;
+    }
+
+    .gauge-inner small {
+        font-size: 11px;
+        color: #829188;
+        margin-left: 3px;
+    }
+
+    .farm-illustration {
+        height: 230px;
+        border-radius: 17px;
+        background: linear-gradient(#dff2e8 0%, #f2f8e8 62%, #c8e2bd 63%);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .sun {
+        width: 40px;
+        height: 40px;
+        background: #f6cf75;
+        border-radius: 50%;
+        position: absolute;
+        top: 23px;
+        right: 35px;
+    }
+
+    .cloud {
+        position: absolute;
+        background: #fff;
+        border-radius: 30px;
+        width: 55px;
+        height: 15px;
+        opacity: .8;
+    }
+
+    .cloud-one { top: 42px; left: 30px; }
+    .cloud-two { top: 75px; right: 90px; transform: scale(.75); }
+
+    .field-row {
+        position: absolute;
+        left: -20px;
+        right: -20px;
+        height: 35px;
+        border-radius: 50%;
+        border-top: 9px solid #6b9e58;
+        transform: rotate(-8deg);
+    }
+
+    .field-one { bottom: 55px; }
+    .field-two { bottom: 25px; }
+    .field-three { bottom: -5px; }
+
+    .crop {
+        position: absolute;
+        color: #28774b;
+        font-size: 27px;
+    }
+
+    .crop-one { bottom: 80px; left: 20%; }
+    .crop-two { bottom: 53px; left: 48%; }
+    .crop-three { bottom: 86px; right: 16%; }
+    .crop-four { bottom: 27px; left: 75%; }
+
+    .farm-caption {
+        position: absolute;
+        bottom: 9px;
+        left: 15px;
+        font-size: 11px;
+        font-weight: 800;
+        color: #315a37;
+        letter-spacing: .5px;
+    }
+
+    .plot-card {
+        background: #fbfdfb;
+        border: 1px solid #e9efeb;
+        transition: .2s;
+    }
+
+    .plot-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 22px rgba(28,65,46,.08);
+        border-color: #b7d9c1;
+    }
+
+    .plot-icon {
+        width: 42px;
+        height: 42px;
+        background: #eaf5ee;
+        color: #27845b;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+    }
+</style>
+
+{% endblock %}
