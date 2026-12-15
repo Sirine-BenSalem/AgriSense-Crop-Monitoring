@@ -13,9 +13,10 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
   web:
     build: .
-    command: sh -c "python manage.py makemigrations agriculture --noinput && python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
+    restart: unless-stopped
     volumes:
       - .:/app
     ports:
@@ -25,5 +26,6 @@ services:
     depends_on:
       db:
         condition: service_healthy
+
 volumes:
   postgres_data:
